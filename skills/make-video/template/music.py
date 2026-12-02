@@ -296,6 +296,11 @@ def track_bed():
     path = ROOT / m.get("file", "")
     if not path.is_file():
         raise SystemExit(f'music.style is "track" but music.file ({m.get("file")!r}) is not a file in this project')
+    # a track fetched by tracks.py has its licence on record: say so if its credit is missing from the film
+    record = path.parent / "credits.json"
+    owed = json.loads(record.read_text()).get(path.name, {}).get("credit") if record.exists() else None
+    if owed and not m.get("credit"):
+        print(f"WARNING: {m['file']} needs a credit. Set music.credit in video.json to: {owed}")
     x = decode(path)
     loud = np.flatnonzero(np.max(np.abs(x), axis=0) > 10 ** (-50 / 20))
     a, b = loud[0] / SR, (loud[-1] + 1) / SR

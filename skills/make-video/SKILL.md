@@ -43,7 +43,7 @@ Decide these, and ask the user only about what you cannot find out yourself:
   `theme.mjs`, or the product's own colors and fonts.
 - **Music style.** `pop` (bright, upbeat) or `chip` (quiet chiptune), or `none`. These are generated in
   code. If the user wants music that sounds more produced, use `track`: a recorded piece that they
-  supply or pick from an audition page (`references/audio.md`, "A recorded track").
+  supply, or that you find with `./make.sh tracks` and they pick from an audition page (`references/audio.md`, "A recorded track").
 
 ## 2. Make the project
 
@@ -130,6 +130,7 @@ offer a short post to go with it, written from the same script.
 | `./make.sh stills 3,20.5` | Stills at exact seconds, plus `out/sheet.jpg` |
 | `./make.sh clip A B` | `out/clip.mp4`: seconds A to B of the real film, with sound |
 | `./make.sh voice` / `music` / `timeline` | One step only |
+| `./make.sh tracks find "calm piano"` / `tracks get 2 5` | Search free music catalogues by licence; download the picks into `music/` |
 | `./make.sh audition a.mp3 b.mp3` | `audition.html`: the voice over each candidate music track |
 | `./make.sh film [--blur N]` | The full render and mix |
 | `uv run tts.py --voices` | List the Kokoro voices |
