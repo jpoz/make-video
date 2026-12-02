@@ -1,7 +1,7 @@
 // The sample film's scenes. One function per scene id in video.json: draw(ctx, t, S).
 // t is the film time in seconds; S is the scene (S.start, S.end, S.tin, S.tout, S.cue(label), S.w(word), S.line(i)).
 // Put every arrival on a cue or a word, and give every element a way out before S.end.
-import { W, H, C, MONO, P, lerp, expoOut, text, label, measure, box, arrow, chip, tick, ripple, withAlpha } from '../lib.mjs';
+import { W, H, C, MONO, CREDIT, P, lerp, expoOut, text, label, measure, box, arrow, chip, tick, ripple, withAlpha } from '../lib.mjs';
 import { snippet, lineOf, drawCode, codeSize } from '../code.mjs';
 
 export default {
@@ -54,5 +54,7 @@ export default {
       text(ctx, str, W / 2, y, 84, t, tin, S.tout, { align: 'center', weight: 700, color });
       tick(ctx, W / 2 + measure(ctx, str, 84, 700) / 2 + 60, y - 30, 32, t, tin + 0.6, S.tout);
     }
+    // a recorded music track asks for a credit (video.json music.credit): keep it in the last scene
+    if (CREDIT) label(ctx, CREDIT, W / 2, 760, 22, C.mute, { align: 'center', font: MONO, alpha: P(t, k + 0.6, 0.4) * (1 - P(t, S.tout, 0.3)) });
   },
 };

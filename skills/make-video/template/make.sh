@@ -6,6 +6,7 @@
 #   ./make.sh samples [N]       N stills spread over the film + out/sheet.jpg (default 24)
 #   ./make.sh scene ID [F,F]    stills at fractions of one scene + out/sheet.jpg
 #   ./make.sh clip A B          out/clip.mp4: seconds A..B of the real film, with sound
+#   ./make.sh audition F [F..]  audition.html: the voice over each candidate music track, to pick by ear
 #   ./make.sh film [--blur 4]   full render -> mix -> out/<name>.mp4, .srt, .vtt
 set -e
 cd "$(dirname "$0")"
@@ -30,6 +31,7 @@ case "$step" in
   voice) uv run --quiet tts.py && python3 timeline.py ;;
   timeline) python3 timeline.py ;;
   music) uv run --quiet music.py && uv run --quiet mix.py --audio ;;
+  audition) python3 audition.py "$@" ;;
   storyboard)
     audio
     node render.mjs --board

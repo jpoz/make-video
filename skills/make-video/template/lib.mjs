@@ -1,8 +1,12 @@
 // Drawing helpers. Every helper is a pure function of time t: it takes the times an element
 // arrives (tin) and leaves (tout), so any frame can be drawn on its own, in any order.
 import { C, SANS, MONO } from './theme.mjs';
+import { readFileSync } from 'node:fs';
 export { W, H, C, SANS, MONO, DISPLAY } from './theme.mjs';
 export const PI = Math.PI;
+// The credit line that a recorded music track asks for (video.json music.credit), or undefined.
+// Draw it in the last scene whenever it is set.
+export const CREDIT = JSON.parse(readFileSync(new URL('./video.json', import.meta.url), 'utf8')).music?.credit;
 
 // ---------- timing ----------
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));

@@ -4,7 +4,7 @@ A skill for **Claude Code** and **Codex** that makes short narrated films from a
 intros, feature announcements, and code or design explainers.
 
 Every frame is drawn in code on a canvas. The voice-over is a local AI voice (Kokoro, free, with no
-API key). The music is synthesized in code. Each picture is timed to the word in the voice that names
+API key). The music is synthesized in code, or it can be a recorded track that you supply. Each picture is timed to the word in the voice that names
 it, and the film has burned-in captions plus `.srt` and `.vtt` files. The output is a 1920×1080,
 60 fps MP4.
 

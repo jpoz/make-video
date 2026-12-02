@@ -53,3 +53,4 @@ ffmpeg -loglevel error -y -i out/<name>.mp4 -vf "fps=12/$(ffprobe -v error -show
 Confirm that the duration matches `timeline.json`, that the video is 1920×1080 h264, and that the
 audio is AAC. Look at `out/final-sheet.jpg`. Watch at least the opening, one transition, and the
 ending of the MP4 with sound. Report any step that you skipped.
+If the film uses a recorded track with `music.credit`, check that the credit is on screen in the last scene.

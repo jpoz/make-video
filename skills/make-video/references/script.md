@@ -40,6 +40,7 @@ Listen to the storyboard. If a word sounds wrong, change `say`, never `text`.
   "captions": true,                // burned-in captions (the .srt/.vtt files are always written)
   "source": "~/Developer/myrepo",  // root for code.mjs snippet() paths (default: the project)
   "music": { "style": "pop", "bpm": 112, "snap": true }, // snap: cues move to the nearest eighth note
+                                                        // or a recorded track: { "style": "track", "file": "music/x.mp3" } (audio.md)
   "timing": { "gap": 0.35, "lead": 0.5, "tail": 0.8, "min": 4.0 },
   "brief": { "lede": "...", "approach": ["..."], "questions": ["..."] },
   "scenes": [

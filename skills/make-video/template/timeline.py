@@ -63,7 +63,7 @@ for sc in SPEC["scenes"]:
     cues = {}
     for c in sc.get("cues", []):
         ct = word_time(lines, c["at"], c.get("nth", 0)) + c.get("offset", 0.0)
-        if MUSIC["snap"] and c.get("snap", True):
+        if MUSIC["snap"] and MUSIC["style"] != "track" and c.get("snap", True):  # a recorded track has no known beat
             ct = round(ct / (BEAT / 2)) * (BEAT / 2)
         cues[c["label"]] = round(ct, 3)
         events.append({"t": round(ct, 3), "scene": sid, "label": c["label"], "sound": c.get("sound", "none")})

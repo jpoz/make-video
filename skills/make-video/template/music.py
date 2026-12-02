@@ -8,6 +8,8 @@ Styles (video.json "music.style"):
   pop   bright groove: off-beat piano stabs, marimba hook, bouncy bass, kick, clap, hats; glockenspiel on cues
   chip  quiet chiptune bed: pulse-wave arpeggios, triangle bass, soft noise hats, small kick
   none  silence (voice only)
+  track a recorded piece instead of a generated one: "music.file" (any audio file), fitted to the film's
+        length. Options: "level", "restart", "credit" (see references/audio.md). No layers or cue sounds.
 
 Each scene's "music" value (0..1) is its energy: more layers come in as it rises.
 A scene can instead give the layers directly, e.g. "music": {"keys": 0.8, "bass": 0.6}.
@@ -274,9 +276,88 @@ def reverb(x, secs=1.6):
     return out
 
 
+def decode(path, af=None):
+    """A recorded track as float stereo at SR, through ffmpeg."""
+    import subprocess
+    cmd = ["ffmpeg", "-loglevel", "error", "-i", str(path)] + (["-af", af] if af else []) + ["-f", "f32le", "-ac", "2", "-ar", str(SR), "-"]
+    return np.frombuffer(subprocess.run(cmd, check=True, capture_output=True).stdout, "<f4").astype(np.float64).reshape(-1, 2).T
+
+
+def track_bed():
+    """style "track": a recorded piece (video.json music.file) fitted to the film's length.
+
+    Within 8% of the film's length: stretched in tempo, so its own ending lands on the film's.
+    Shorter, with music.restart (scene ids): one pass from each of those scenes, crossfaded, the last
+    placed so that its ending is the film's. Otherwise: cut and faded if longer, repeated with a
+    crossfade if shorter. Then it is levelled, and a little room is cut around 2 kHz, where speech
+    is easiest to understand.
+    """
+    m = SPEC["music"]
+    path = ROOT / m.get("file", "")
+    if not path.is_file():
+        raise SystemExit(f'music.style is "track" but music.file ({m.get("file")!r}) is not a file in this project')
+    x = decode(path)
+    loud = np.flatnonzero(np.max(np.abs(x), axis=0) > 10 ** (-50 / 20))
+    a, b = loud[0] / SR, (loud[-1] + 1) / SR
+    trim = f"atrim={a:.3f}:{b:.3f},asetpts=PTS-STARTPTS"
+    eq = "highpass=f=40,equalizer=f=2200:t=q:w=0.9:g=-3"
+    want = DUR - 0.3
+    ratio = (b - a) / want
+    n = int(DUR * SR)
+    if 0.92 <= ratio <= 1.08 and m.get("fit", "stretch") == "stretch":
+        x = decode(path, f"{trim},atempo={ratio:.5f},{eq}")
+        how = f"tempo x{ratio:.3f}"
+    elif m.get("restart"):
+        # Several passes. Each one after the first starts on a named scene; the last is placed so
+        # that its own ending is the film's, and every pass is stretched by the same amount.
+        names = m["restart"] if isinstance(m["restart"], list) else [m["restart"]]
+        starts = [0.0] + [next(sc["start"] for sc in TL["scenes"] if sc["id"] == n) for n in names]
+        ratio = (b - a) / (want - starts[-1])
+        assert 0.9 <= ratio <= 1.1, f"last pass at {starts[-1]:.1f}s needs tempo x{ratio:.3f}: pick another scene"
+        one = decode(path, f"{trim},atempo={ratio:.5f},{eq}")
+        xf = int(4 * SR)
+        ramp = np.linspace(0, 1, xf)
+        x = np.zeros((2, int(starts[-1] * SR) + one.shape[1]))
+        for k, t0 in enumerate(starts):
+            i0 = int(t0 * SR)
+            part = one.copy()
+            if k > 0:
+                part[:, :xf] *= np.sqrt(ramp)
+            if k + 1 < len(starts):
+                cut = int(starts[k + 1] * SR) - i0 + xf
+                assert part.shape[1] >= cut, f"pass {k + 1} ends before the next one starts"
+                part = part[:, :cut]
+                part[:, -xf:] *= np.sqrt(1 - ramp)
+            x[:, i0 : i0 + part.shape[1]] += part
+        how = f"tempo x{ratio:.3f}"
+        print(f"passes start at {', '.join(f'{t0:.1f}s' for t0 in starts)}")
+    else:
+        x = decode(path, f"{trim},{eq}")
+        how = "cut" if x.shape[1] >= n else "repeated"
+        xf = int(4 * SR)
+        while x.shape[1] < n:
+            ramp = np.linspace(0, 1, xf)
+            x = np.concatenate([x[:, :-xf], x[:, -xf:] * np.sqrt(1 - ramp) + x[:, :xf] * np.sqrt(ramp), x[:, xf:]], axis=1)
+    out = np.zeros((2, N))
+    k = min(n, x.shape[1])
+    out[:, :k] = x[:, :k]
+    fi = int(0.8 * SR)
+    out[:, :fi] *= np.linspace(0, 1, fi)
+    if how != f"tempo x{ratio:.3f}":
+        fo = int(4 * SR)
+        out[:, k - fo : k] *= np.linspace(1, 0, fo) ** 2
+    rms = np.sqrt(np.mean(out[:, :k] ** 2))
+    out *= 10 ** (m.get("level", -23) / 20) / max(rms, 1e-9)
+    out *= min(1.0, 0.89 / max(np.max(np.abs(out)), 1e-9))
+    print(f"track {m['file']}: {b - a:.1f}s -> {DUR:.1f}s ({how})")
+    return out
+
+
 def main():
     mix = np.zeros((2, N))
-    if STYLE != "none":
+    if STYLE == "track":
+        mix = track_bed()
+    elif STYLE != "none":
         buses = {k: Bus() for k in ("keys", "mar", "bass", "kick", "clap", "hat", "fx")}
         last = max(BAR, np.floor((DUR - 2.5) / BAR) * BAR)
         bars(buses, last)
@@ -291,7 +372,8 @@ def main():
         mix *= 10 ** ((-24 if STYLE == "chip" else -19) / 20) / max(rms, 1e-9)
         mix *= min(1.0, 0.89 / max(np.max(np.abs(mix)), 1e-9))
     mix = mix[:, : int(DUR * SR)]
-    mix[:, -int(1.5 * SR):] *= np.linspace(1, 0, int(1.5 * SR)) ** 2
+    if STYLE != "track":
+        mix[:, -int(1.5 * SR):] *= np.linspace(1, 0, int(1.5 * SR)) ** 2
     (ROOT / "out").mkdir(exist_ok=True)
     with wave.open(str(ROOT / "out/music.wav"), "wb") as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)

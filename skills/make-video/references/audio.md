@@ -55,7 +55,8 @@ Each voice is cached on its own, so switching back is instant.
 
 ## Music (`music.py`)
 
-The score is generated in code, so there are no samples and no licences. The defaults:
+By default the score is generated in code, so there are no samples and no licences. A film can
+instead use a recorded track (see "A recorded track" below). The generated styles:
 
 - **`pop`**: F major, I–V–vi–IV, 112 BPM. It has off-beat piano stabs, a
   marimba hook, a bouncy bass, kick, clap, hats, and a glockenspiel on cues.
@@ -80,6 +81,58 @@ and then fades out.
 `HOOKS`, the BPM, or add an instrument. Ideas: a tape stop and a lone music box for a
 "used to" flashback, or a riser into the new way. Keep the bed under the voice: it is ducked, but a
 busy melody still fights the words.
+
+### A recorded track (`track`)
+
+When the generated score is not good enough for the film, use a real recording: the user's own
+file, or a piece they have the right to use.
+
+```jsonc
+"music": {
+  "style": "track",
+  "file": "music/calm-piano.mp3",   // any audio file ffmpeg can read, inside the project
+  "level": -23,                      // loudness of the bed in dB RMS, before ducking (default -23)
+  "restart": ["card-3"],             // optional: scenes where a new pass of the track starts
+  "credit": "Music: \"Title\" by Artist (site), CC BY 4.0"   // the line the licence asks for
+}
+```
+
+`music.py` trims the silence at both ends, then fits the track to the film:
+
+- **Within 8% of the film's length:** it is stretched in tempo (pitch kept), so the track's own
+  ending lands on the film's last frame. This is the best case: look for a track of about the
+  film's length.
+- **Shorter, with `restart`:** one pass starts at the beginning and one at each scene named in
+  `restart`, with a 4 s crossfade at every join. The last pass is placed so that its ending is the
+  film's, and every pass is stretched by the same amount. Name chapter cards: a join hides well
+  under a title. The stretch must stay within 10%; if it does not, the script says so, and you pick
+  another scene for the last pass. Each pass must reach the next start.
+- **Otherwise:** a longer track is cut with a 4 s fade, and a shorter one repeats with a crossfade.
+
+The bed gets a 3 dB dip around 2 kHz, where speech is easiest to understand, and is ducked under
+the voice like any other style. Scene energy (`"music": 0..1`) and cue sounds do nothing with a
+track, and cues do not snap to a beat.
+
+**The credit.** If the licence asks for a credit, put the line in `music.credit`. `lib.mjs` exports
+it as `CREDIT`; draw it in the last scene (the sample film's `outro` shows how). Check it is on
+screen in the final frames before you deliver.
+
+**Choosing a track.** You cannot hear the music, so the choice is the user's. Collect two to five
+candidates and make an audition page:
+
+```sh
+./make.sh storyboard                                  # once, so that out/voice.wav exists
+./make.sh audition music/a.mp3 music/b.mp3 music/c.mp3
+```
+
+This writes `audition.html`: the same 35 seconds of narration over each candidate, mixed as the
+film mixes them. Give the user the page, and build the storyboard with the track they pick. After
+that, tell them where the joins fall (the script prints the times) so that they can listen there.
+
+**Licences.** Only use music the user may use: their own file, a library they pay for, or a track
+whose licence allows it (for example Creative Commons Attribution, which needs the credit). Say
+which licence a track has when you propose it. Do not commit someone else's recording to a public
+repository unless its licence allows that.
 
 ## Mix (`mix.py`)
 
